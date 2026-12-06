@@ -14,22 +14,123 @@ import (
 )
 
 func configureMenu() error {
-	selected, err := selectOption("Configure contexts", []string{
-		"Guided setup with awsp and ghp",
-		"Edit JSON directly in VS Code",
-		"Back",
+	for {
+		selected, err := selectOption("Configure contexts", []string{
+			"Guided setup with awsp and ghp",
+			"Edit JSON directly in VS Code",
+			"Delete a context",
+			"Return",
+			"Exit",
+		})
+		if err != nil {
+			return err
+		}
+		switch selected {
+		case "Guided setup with awsp and ghp":
+			return configureContext("")
+		case "Edit JSON directly in VS Code":
+			return editConfig()
+		case "Delete a context":
+			if err := deleteContextMenu(); err != nil {
+				return err
+			}
+		case "Exit":
+			return errExitDashboard
+		default: // Return to the main dashboard.
+			return nil
+		}
+	}
+}
+
+func deleteContextMenu() error {
+	path, err := configPath()
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		fmt.Println("There are no contexts to delete yet.")
+		return nil
+	} else if err != nil {
+		return err
+	}
+	cfg, err := loadConfig()
+	if err != nil {
+		return err
+	}
+	if len(cfg.Contexts) == 0 {
+		fmt.Println("There are no contexts to delete.")
+		return nil
+	}
+	active := os.Getenv("CTX_CONTEXT")
+	names := make([]string, 0, len(cfg.Contexts))
+	for name := range cfg.Contexts {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	options := make([]string, 0, len(names)+2)
+	selectedNames := make(map[string]string, len(names))
+	for _, name := range names {
+		label := "Context: " + name
+		if name == active {
+			label += "  [active]"
+		}
+		options = append(options, label)
+		selectedNames[label] = name
+	}
+	options = append(options, "Return", "Exit")
+	selected, err := selectOption("Choose a context to delete", options)
+	if err != nil {
+		return err
+	}
+	if selected == "Exit" {
+		return errExitDashboard
+	}
+	name, ok := selectedNames[selected]
+	if !ok {
+		return nil
+	}
+	if name == active {
+		fmt.Printf("Cannot delete %q while it is active. Run `%s clear`, then try again.\n", name, commandName())
+		return nil
+	}
+
+	confirmed, err := selectOption("Delete context "+name+"? This cannot be undone.", []string{
+		"Delete permanently",
+		"Return",
+		"Exit",
 	})
 	if err != nil {
 		return err
 	}
-	switch selected {
-	case "Guided setup with awsp and ghp":
-		return configureContext("")
-	case "Edit JSON directly in VS Code":
-		return editConfig()
-	default:
-		return nil
+	switch confirmed {
+	case "Delete permanently":
+		if err := removeConfiguredContext(name); err != nil {
+			return err
+		}
+		fmt.Printf("Context %q deleted.\n", name)
+	case "Exit":
+		return errExitDashboard
 	}
+	return nil
+}
+
+func removeConfiguredContext(name string) error {
+	if name == os.Getenv("CTX_CONTEXT") {
+		return fmt.Errorf("cannot delete %q while it is active; run `%s clear` first", name, commandName())
+	}
+	path, err := configPath()
+	if err != nil {
+		return err
+	}
+	cfg, err := loadConfig()
+	if err != nil {
+		return err
+	}
+	if _, ok := cfg.Contexts[name]; !ok {
+		return fmt.Errorf("context %q no longer exists", name)
+	}
+	delete(cfg.Contexts, name)
+	return writeConfigFile(path, cfg)
 }
 
 func configureContext(initialName string) error {
@@ -456,6 +557,10 @@ func saveConfiguredContext(name string, context Context) error {
 		return err
 	}
 	cfg.Contexts[name] = context
+	return writeConfigFile(path, cfg)
+}
+
+func writeConfigFile(path string, cfg Config) error {
 	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return err

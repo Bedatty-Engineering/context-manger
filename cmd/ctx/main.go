@@ -17,6 +17,8 @@ import (
 
 const configName = "contexts.json"
 
+var errExitDashboard = errors.New("exit context manager")
+
 type Context struct {
 	Description string            `json:"description,omitempty"`
 	AWS         *AWSConfig        `json:"aws,omitempty"`
@@ -114,7 +116,11 @@ func run(args []string) error {
 		if len(args) != 1 {
 			return errors.New("usage: ctx select")
 		}
-		return selectAndOpenShell()
+		err := selectAndOpenShell()
+		if errors.Is(err, errExitDashboard) {
+			return nil
+		}
+		return err
 	case "list":
 		return listContexts()
 	case "current":
@@ -255,6 +261,9 @@ func openDashboard() error {
 		switch strings.TrimSpace(string(selected)) {
 		case "Open a context shell":
 			if err := selectAndOpenShell(); err != nil {
+				if errors.Is(err, errExitDashboard) {
+					return nil
+				}
 				var exitErr *commandExitError
 				if errors.As(err, &exitErr) {
 					fmt.Fprintf(os.Stderr, "\nContext shell exited with status %d. Returning to the menu.\n", exitErr.code)
@@ -265,6 +274,9 @@ func openDashboard() error {
 			}
 		case "Configure contexts":
 			if err := configureMenu(); err != nil {
+				if errors.Is(err, errExitDashboard) {
+					return nil
+				}
 				return err
 			}
 		default:
@@ -608,9 +620,6 @@ func selectAndOpenShell() error {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	if len(names) == 0 {
-		return errors.New("no contexts configured; add one to your contexts file first")
-	}
 	if _, err := exec.LookPath("fzf"); err != nil {
 		return errors.New("fzf is required for interactive selection; install fzf or use `ctx shell <context>`")
 	}
@@ -622,11 +631,14 @@ func selectAndOpenShell() error {
 		if strings.ContainsAny(name, "\t\r\n") || strings.ContainsAny(cfg.Contexts[name].Description, "\t\r\n") {
 			return fmt.Errorf("context %q contains a tab or newline and cannot appear in the interactive picker", name)
 		}
+		options.WriteString("Context: ")
 		options.WriteString(name)
 		options.WriteByte('\t')
 		options.WriteString(cfg.Contexts[name].Description)
 		options.WriteByte('\n')
 	}
+	options.WriteString("Return to previous menu\tReturn\n")
+	options.WriteString("Exit ctx\tExit\n")
 	cmd := exec.Command("fzf", "--prompt=ctx > ", "--header=Choose a context to open its shell", "--layout=reverse", "--height=~40%", "--border=rounded", "--border-label= ctx ", "--with-nth=1,2")
 	cmd.Stdin = strings.NewReader(options.String())
 	cmd.Stderr = os.Stderr
@@ -642,7 +654,14 @@ func selectAndOpenShell() error {
 	if len(selected) == 0 {
 		return nil
 	}
-	name := strings.SplitN(string(selected), "\t", 2)[0]
+	selectedName := strings.SplitN(string(selected), "\t", 2)[0]
+	if selectedName == "Return to previous menu" {
+		return nil
+	}
+	if selectedName == "Exit ctx" {
+		return errExitDashboard
+	}
+	name := strings.TrimPrefix(selectedName, "Context: ")
 	return shellCommand([]string{name})
 }
 
