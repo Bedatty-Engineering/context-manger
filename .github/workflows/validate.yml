@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   validate:
-    uses: Bedatty-Engineering/modules-hub/.github/workflows/validate.yml@v1
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/validate.yml@tier-1
     with:
       is_pull_request: true
       pr_title_scopes: |
@@ -30,5 +30,7 @@ jobs:
       enforce_source_branches: true
       allowed_source_branches: feature/*|hotfix/*|dev
       target_branches_for_source_check: main
+      # GitHub Advanced Security default setup scans this repository already.
+      enable_codeql: false
     secrets:
       repository_operator: ${{ secrets.REPOSITORY_OPERATOR }}
