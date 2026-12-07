@@ -13,4 +13,4 @@ jobs:
     name: Build and publish ctx binaries
     permissions:
       contents: write
-    uses: Bedatty-Engineering/modules-hub/.github/workflows/go-binary-release.yml@hotfix/go-binary-release
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/go-binary-release.yml@v1
