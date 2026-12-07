@@ -45,6 +45,18 @@ command after the session ends.
 
 ## Install
 
+Download the archive for your operating system and architecture from
+[GitHub Releases](https://github.com/Bedatty-Engineering/context-manger/releases),
+extract it, and place the `ctx` binary somewhere on your `PATH`. Each release
+includes a checksum file and generated release notes.
+
+To publish a release, push a semantic version tag such as `v0.1.0`:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 Build and install from a checkout:
 
 ```sh
