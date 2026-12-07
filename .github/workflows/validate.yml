@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   validate:
-    uses: Bedatty-Engineering/modules-hub/.github/workflows/validate.yml@v1
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/validate.yml@tier-1
     with:
       is_pull_request: true
       pr_title_scopes: |
