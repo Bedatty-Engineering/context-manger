@@ -48,14 +48,12 @@ command after the session ends.
 Download the archive for your operating system and architecture from
 [GitHub Releases](https://github.com/Bedatty-Engineering/context-manger/releases),
 extract it, and place the `ctx` binary somewhere on your `PATH`. Each release
-includes a checksum file and generated release notes.
-
-To publish a release, push a semantic version tag such as `v0.1.0`:
-
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
+includes a checksum file and generated release notes. Merging a releasable
+Conventional Commit into `main` creates a semantic version tag and publishes
+the release automatically: `feat` creates a minor version, `fix`, `perf`,
+`refactor`, and `revert` create a patch version, and breaking changes create a
+major version. Documentation and maintenance commits do not create a release.
+The first feature release starts at `v0.1.0`.
 
 Build and install from a checkout:
 
