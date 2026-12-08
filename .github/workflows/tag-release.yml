@@ -1,0 +1,16 @@
+name: Create Release Tag
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/go-binary-tag.yml@tier-1
+    with:
+      initial_version: "0.0.0"
+    secrets:
+      repository_operator: ${{ secrets.REPOSITORY_OPERATOR }}

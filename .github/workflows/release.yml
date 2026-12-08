@@ -14,3 +14,5 @@ jobs:
     permissions:
       contents: write
     uses: Bedatty-Engineering/modules-hub/.github/workflows/go-binary-release.yml@tier-1
+    secrets:
+      repository_operator: ${{ secrets.REPOSITORY_OPERATOR }}
