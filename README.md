@@ -5,6 +5,11 @@
 </tr>
 </table>
 
+[![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![Latest release](https://img.shields.io/github/v/release/Bedatty-Engineering/context-manger?display_name=tag&sort=semver)](https://github.com/Bedatty-Engineering/context-manger/releases)
+[![License](https://img.shields.io/badge/license-MIT-2ea44f)](./LICENSE)
+[![AI agents](https://img.shields.io/badge/AI%20agents-MCP-6558F5)](#ai-agents)
+
 `ctx` groups the accounts and settings for an environment into one named
 context. Activate a context in your current shell, run a command with its
 settings, or open an interactive shell.
@@ -14,8 +19,28 @@ A context can select an AWS profile through
 [`ghp`](https://github.com/Bedatty-Engineering/ghp), environment variables,
 and optional VPN commands. Configuration stays in a local JSON file.
 
+## How it works
+
+```mermaid
+flowchart LR
+    Person[Developer] --> Ctx[ctx]
+    Agent[Codex, Claude Code, or MCP client] -->|MCP stdio| Ctx
+    Ctx --> Config[(Local contexts.json)]
+    Ctx --> AWS[awsp and AWS CLI]
+    Ctx --> GitHub[ghp and GitHub CLI]
+    Ctx --> Settings[Environment and optional VPN]
+    AWS --> Session[Prepared shell or command]
+    GitHub --> Session
+    Settings --> Session
+```
+
+`ctx` reads the local context, prepares the selected providers, and starts the
+shell or command with those settings. MCP clients can inspect context metadata;
+the read-only server does not return variable values.
+
 ## Contents
 
+- [How it works](#how-it-works)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Install](#install)
