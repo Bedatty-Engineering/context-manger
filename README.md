@@ -239,7 +239,7 @@ The repository uses shared workflows from
 [`modules-hub`](https://github.com/Bedatty-Engineering/modules-hub) for PR
 validation, bot approval, releases, and weekly repository maintenance.
 Maintenance cleans stale branches, PRs, issues, and old workflow runs.
-Manual maintenance runs preview changes by default.
+Manual maintenance runs preview changes by default. Changes to `.github/labels.yml` sync labels automatically. A manual backmerge workflow lets maintainers choose the source and target branches.
 
 ## Privacy
 
