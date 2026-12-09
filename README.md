@@ -25,6 +25,7 @@ and optional VPN commands. Configuration stays in a local JSON file.
 - [Context configuration](#context-configuration)
 - [AI agents](#ai-agents)
 - [Local development](#local-development)
+- [Changelog](#changelog)
 - [Maintainer automation](#maintainer-automation)
 - [Privacy](#privacy)
 - [License](#license)
@@ -233,13 +234,21 @@ ctx-dev help
 command to source its shell integration. Use `make build-dev` to build without
 installing. Set `DEV_INSTALL_DIR` to choose another install directory.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for stable release notes. It is updated automatically when a stable GitHub Release is published.
+
 ## Maintainer automation
 
-The repository uses shared workflows from
-[`modules-hub`](https://github.com/Bedatty-Engineering/modules-hub) for PR
-validation, bot approval, releases, and weekly repository maintenance.
-Maintenance cleans stale branches, PRs, issues, and old workflow runs.
-Manual maintenance runs preview changes by default. Changes to `.github/labels.yml` sync labels automatically. A manual backmerge workflow lets maintainers choose the source and target branches.
+Shared workflows in
+[`modules-hub`](https://github.com/Bedatty-Engineering/modules-hub) validate
+pull requests, approve allowlisted authors as `bedatty-bot`, sync labels, and
+run weekly maintenance. Stale PRs and issues close 7 days after receiving the
+stale label. Manual maintenance runs preview changes by default.
+
+Stable releases update the changelog and sync `main` into `dev` when the `dev`
+branch exists. The manual backmerge uses that same fixed branch pair and skips
+repositories without `dev`.
 
 ## Privacy
 
