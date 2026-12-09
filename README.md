@@ -8,7 +8,7 @@
 [![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![Latest release](https://img.shields.io/github/v/release/Bedatty-Engineering/context-manger?display_name=tag&sort=semver)](https://github.com/Bedatty-Engineering/context-manger/releases)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f)](./LICENSE)
-[![AI agents](https://img.shields.io/badge/AI%20agents-MCP-6558F5)](#ai-agents)
+[![AI agents](https://img.shields.io/badge/AI%20agents-MCP-6558F5)](#-ai-agents)
 
 `ctx` groups the accounts and settings for an environment into one named
 context. Activate a context in your current shell, run a command with its
@@ -19,17 +19,17 @@ A context can select an AWS profile through
 [`ghp`](https://github.com/Bedatty-Engineering/ghp), environment variables,
 and optional VPN commands. Configuration stays in a local JSON file.
 
-## How it works
+## 🧭 How it works
 
 ```mermaid
 flowchart LR
-    Person[Developer] --> Ctx[ctx]
-    Agent[Codex, Claude Code, or MCP client] -->|MCP stdio| Ctx
-    Ctx --> Config[(Local contexts.json)]
-    Ctx --> AWS[awsp and AWS CLI]
-    Ctx --> GitHub[ghp and GitHub CLI]
-    Ctx --> Settings[Environment and optional VPN]
-    AWS --> Session[Prepared shell or command]
+    Person[👩‍💻 Developer] --> Ctx[🧩 ctx]
+    Agent[🤖 Codex, Claude Code, or MCP client] -->|MCP stdio| Ctx
+    Ctx --> Config[(📄 Local contexts.json)]
+    Ctx --> AWS[☁️ awsp and AWS CLI]
+    Ctx --> GitHub[🐙 ghp and GitHub CLI]
+    Ctx --> Settings[🔧 Environment and optional VPN]
+    AWS --> Session[🚀 Prepared shell or command]
     GitHub --> Session
     Settings --> Session
 ```
@@ -38,24 +38,24 @@ flowchart LR
 shell or command with those settings. MCP clients can inspect context metadata;
 the read-only server does not return variable values.
 
-## Contents
+## 📚 Contents
 
-- [How it works](#how-it-works)
-- [Features](#features)
-- [Requirements](#requirements)
-- [Install](#install)
-- [Quick start](#quick-start)
-- [Shell integration](#shell-integration)
-- [Commands](#commands)
-- [Context configuration](#context-configuration)
-- [AI agents](#ai-agents)
-- [Local development](#local-development)
-- [Changelog](#changelog)
-- [Maintainer automation](#maintainer-automation)
-- [Privacy](#privacy)
-- [License](#license)
+- [How it works](#-how-it-works)
+- [Features](#-features)
+- [Requirements](#-requirements)
+- [Install](#-install)
+- [Quick start](#-quick-start)
+- [Shell integration](#-shell-integration)
+- [Commands](#-commands)
+- [Context configuration](#-context-configuration)
+- [AI agents](#-ai-agents)
+- [Local development](#-local-development)
+- [Changelog](#-changelog)
+- [Maintainer automation](#-maintainer-automation)
+- [Privacy](#-privacy)
+- [License](#-license)
 
-## Features
+## ✨ Features
 
 - Save named environments in the operating system's user config directory.
 - Create and edit contexts through a guided menu or your preferred code editor.
@@ -66,7 +66,7 @@ the read-only server does not return variable values.
 - Switch or clear the context in the current shell with `ctx use` and `ctx clear`.
 - Give Codex, Claude Code, and other MCP clients read-only context discovery.
 
-## Requirements
+## ✅ Requirements
 
 | Dependency | Needed for |
 | --- | --- |
@@ -80,7 +80,7 @@ the read-only server does not return variable values.
 AWS, GitHub, and VPN tools are optional unless a context uses them. `fzf` is
 only needed for the interactive picker.
 
-## Install
+## 📦 Install
 
 Download the archive for your operating system and architecture from
 [GitHub Releases](https://github.com/Bedatty-Engineering/context-manger/releases).
@@ -103,7 +103,7 @@ if needed. Update or uninstall from the checkout with:
 ./scripts/uninstall.sh
 ```
 
-## Quick start
+## 🚀 Quick start
 
 ```sh
 ctx init
@@ -123,7 +123,7 @@ ctx plan acme/platform/dev
 ctx exec acme/platform/dev -- kubectl get pods
 ```
 
-## Shell integration
+## 🐚 Shell integration
 
 `ctx use` and `ctx clear` need shell integration because a child process
 cannot change its parent shell. The installer prints a `source` command; add
@@ -152,7 +152,7 @@ new AWS, GitHub, and environment settings, and connects its VPN when configured.
 `ctx clear` disconnects the VPN and unsets those variables. Clearing a local
 context does not revoke AWS SSO or GitHub authentication.
 
-## Commands
+## 🧰 Commands
 
 | Command | Action |
 | --- | --- |
@@ -174,7 +174,7 @@ context does not revoke AWS SSO or GitHub authentication.
 Use `ctx mcp --allow-exec` to expose command execution to an MCP client.
 `ctx help` prints the full command usage.
 
-## Context configuration
+## ⚙️ Context configuration
 
 `ctx init` creates the configuration file in the operating system's user
 config directory. Edit it with `ctx config` or the **Configure contexts**
@@ -217,7 +217,7 @@ They run with your user permissions, so add only commands you trust. The
 disconnect command runs after the child command or shell exits; cleanup is
 best effort.
 
-## AI agents
+## 🤖 AI agents
 
 `ctx mcp` exposes `context.list`, `context.describe`, `context.resolve`,
 `context.plan`, `context.current`, and `context.health` over MCP stdio.
@@ -245,7 +245,7 @@ ctx exec acme/platform/dev -- kubectl get pods
 To give the MCP client direct command execution, add `--allow-exec` to its
 server command. This uses the configured local credentials and VPN.
 
-## Local development
+## 🛠️ Local development
 
 Build the regular binary with `make build`; it writes `dist/ctx`. For local
 testing, install a separate `ctx-dev` command and shell integration:
@@ -259,11 +259,11 @@ ctx-dev help
 command to source its shell integration. Use `make build-dev` to build without
 installing. Set `DEV_INSTALL_DIR` to choose another install directory.
 
-## Changelog
+## 📝 Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for stable release notes. It is updated automatically when a stable GitHub Release is published.
 
-## Maintainer automation
+## 🔄 Maintainer automation
 
 Shared workflows in
 [`modules-hub`](https://github.com/Bedatty-Engineering/modules-hub) validate
@@ -275,7 +275,7 @@ Stable releases update the changelog and sync `main` into `dev` when the `dev`
 branch exists. The manual backmerge uses that same fixed branch pair and skips
 repositories without `dev`.
 
-## Privacy
+## 🔒 Privacy
 
 `ctx` does not store AWS or GitHub credentials or contact a server. Context
 files are local and created with owner-only permissions. Environment variable
@@ -284,6 +284,6 @@ there. AWS and GitHub authentication remain managed by AWS CLI, `awsp`,
 `ghp`, and GitHub CLI. A GitHub token is available to the command running in
 the selected context when GitHub CLI needs it.
 
-## License
+## 📄 License
 
 MIT. See [LICENSE](LICENSE).
