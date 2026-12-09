@@ -53,7 +53,8 @@ Conventional Commit into `main` creates a semantic version tag and publishes
 the release automatically: `feat` creates a minor version, `fix`, `perf`,
 `refactor`, and `revert` create a patch version, and breaking changes create a
 major version. Documentation and maintenance commits do not create a release.
-The first feature release starts at `v0.1.0`.
+The first feature release starts at `v0.1.0`. You can also run the **Release**
+workflow manually from the Actions tab to retry tag calculation on `main`.
 
 Build and install from a checkout:
 
