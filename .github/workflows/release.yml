@@ -2,28 +2,25 @@ name: Release
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: ctx-release-main
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  tag:
-    name: Create semantic version tag
+  release:
+    name: Tag and publish ctx binaries
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
-    uses: Bedatty-Engineering/modules-hub/.github/workflows/go-binary-tag.yml@tier-1
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/go-release.yml@tier-1
     with:
       initial_version: "0.0.0"
-    secrets:
-      repository_operator: ${{ secrets.REPOSITORY_OPERATOR }}
-
-  release:
-    name: Build and publish ctx binaries
-    if: startsWith(github.ref, 'refs/tags/v')
-    permissions:
-      contents: write
-    uses: Bedatty-Engineering/modules-hub/.github/workflows/go-binary-release.yml@tier-1
+      go_version_file: go.mod
     secrets:
       repository_operator: ${{ secrets.REPOSITORY_OPERATOR }}
