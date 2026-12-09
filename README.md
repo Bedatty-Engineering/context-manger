@@ -5,145 +5,161 @@
 </tr>
 </table>
 
-`ctx` groups the setup for an environment into one named context. Select a
-context once, then run a command or open a shell with its AWS profile, environment
-variables, GitHub host, and optional VPN connection prepared. Running `ctx`
-opens an interactive menu to use a context or configure contexts.
+`ctx` groups the accounts and settings for an environment into one named
+context. Activate a context in your current shell, run a command with its
+settings, or open an interactive shell.
 
-The interactive menu uses `fzf`. Named commands are available when you want to
-run a single operation or use `ctx` from an agent.
+A context can select an AWS profile through
+[`awsp`](https://github.com/Bedatty-Engineering/awsp), a GitHub account through
+[`ghp`](https://github.com/Bedatty-Engineering/ghp), environment variables,
+and optional VPN commands. Configuration stays in a local JSON file.
 
-This first MVP is local-first and keeps context configuration in JSON. It uses
-[`awsp`](https://github.com/Bedatty-Engineering/awsp) to select and validate AWS
-profiles, and [`ghp`](https://github.com/Bedatty-Engineering/ghp) to find
-configured GitHub accounts. A context's GitHub token is passed only to its child
-process, so the global active account stays unchanged. VPN integration runs an
-explicit argument array from the local configuration and its optional cleanup
-command after the session ends.
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Shell integration](#shell-integration)
+- [Commands](#commands)
+- [Context configuration](#context-configuration)
+- [AI agents](#ai-agents)
+- [Local development](#local-development)
+- [Maintainer automation](#maintainer-automation)
+- [Privacy](#privacy)
+- [License](#license)
 
 ## Features
 
-- Keep named context definitions in the operating system's user config directory.
-- Choose a context interactively with `fzf` and open its shell.
-- Edit the complete context file in the user's preferred terminal editor.
-- Preview a context with `ctx plan` without authenticating or running commands.
-- Run a command or interactive shell with AWS and environment configuration.
-- Connect and disconnect a VPN using explicitly configured commands.
-- Keep changes to environment variables inside the child process.
-- Use `ctx use` and `ctx clear` to switch or clear a context in the current shell.
-- Return the command's exit status and clean up the VPN after completion.
+- Save named environments in the operating system's user config directory.
+- Create and edit contexts through a guided menu or your preferred code editor.
+- Return to the previous menu or choose Exit ctx at any point in the TUI.
+- Preview a context with `ctx plan` without starting a session.
+- Run a command or shell with AWS credentials, a GitHub identity, and variables.
+- Connect and disconnect a VPN with configured commands.
+- Switch or clear the context in the current shell with `ctx use` and `ctx clear`.
+- Give Codex, Claude Code, and other MCP clients read-only context discovery.
 
 ## Requirements
 
 | Dependency | Needed for |
 | --- | --- |
+| macOS, Linux, or Windows | Prebuilt release archives |
 | Go 1.22 or later | Build and install from source |
 | [fzf](https://github.com/junegunn/fzf) | Interactive context picker |
-| `awsp` | Contexts with an AWS profile; uses AWS CLI/SSO through awsp |
-| `ghp` and GitHub CLI | GitHub account management and diagnostics |
-| VPN client | Contexts with VPN connect/disconnect commands |
+| `awsp` and AWS CLI v2 | Contexts with an AWS profile |
+| `ghp` and GitHub CLI | Contexts with a GitHub account |
+| VPN client | Contexts with VPN commands |
+
+AWS, GitHub, and VPN tools are optional unless a context uses them. `fzf` is
+only needed for the interactive picker.
 
 ## Install
 
 Download the archive for your operating system and architecture from
-[GitHub Releases](https://github.com/Bedatty-Engineering/context-manger/releases),
-extract it, and place the `ctx` binary somewhere on your `PATH`. Each release
-includes a checksum file and generated release notes. Merging a releasable
-Conventional Commit into `main` creates a semantic version tag and publishes
-the release automatically: `feat` creates a minor version, `fix`, `perf`,
-`refactor`, and `revert` create a patch version, and breaking changes create a
-major version. Documentation and maintenance commits do not create a release.
-The first feature release starts at `v0.1.0`. You can also run the **Release**
-workflow manually from the Actions tab to retry tag calculation on `main`.
+[GitHub Releases](https://github.com/Bedatty-Engineering/context-manger/releases).
+Each release includes checksums and generated release notes. Add the extracted
+`ctx` executable to a directory on your `PATH`.
 
-Build and install from a checkout:
+To build and install from source:
 
 ```sh
-git clone https://github.com/Bedatty-Engineering/context-manager.git
-cd context-manager
+git clone https://github.com/Bedatty-Engineering/context-manger.git
+cd context-manger
 ./scripts/install.sh
 ```
 
-The installer puts `ctx` in `~/.local/bin`. Add that directory to `PATH` if
-needed. Update or uninstall from the checkout with:
+The installer puts `ctx` in `~/.local/bin`. Add that directory to `PATH`
+if needed. Update or uninstall from the checkout with:
 
 ```sh
 ./scripts/update.sh
 ./scripts/uninstall.sh
 ```
 
-To build without installing, run `go build -o ./ctx ./cmd/ctx`.
-
-## Local development build
-
-Build the regular binary locally with `make build`; it writes `dist/ctx`.
-Build a separate development binary with `make build-dev`; it writes
-`dist/ctx-dev`. To install or refresh `ctx-dev` in `~/.local/bin`, run:
-
-```sh
-make dev
-ctx-dev help
-```
-
-Set `DEV_INSTALL_DIR` to install it somewhere else, for example
-`make dev DEV_INSTALL_DIR="$HOME/bin"`. The development binary and the
-installed `ctx` command remain separate. `make dev` also installs the shell
-integration and prints the two commands needed to enable it with `ctx-dev`.
-
 ## Quick start
 
 ```sh
 ctx init
-ctx                         # interactive menu: use a context or configure it; loops until Exit
-ctx select                  # choose a context and open its shell (requires fzf)
-ctx setup                   # guided context setup with awsp and ghp
-ctx setup acme/platform/dev  # update this context interactively
-ctx config                  # edit configuration
-ctx use acme/platform/dev    # switch the current shell's context
-ctx clear                   # clear ctx-managed variables and disconnect VPN
-ctx list
-ctx plan acme/platform/development
-ctx exec acme/platform/development -- kubectl get pods
-ctx shell acme/platform/development
-ctx current
-ctx doctor
+ctx
 ```
 
-Edit the file created by `ctx init` with `ctx config` or the **Configure
-contexts** menu item. By default it opens VS Code with `--wait` when available,
-then falls back to `$VISUAL`, `$EDITOR`, or `vi`. It edits a temporary copy and
-saves it only if the JSON and every context validate. Set `CTX_CONFIG` to use a
-different configuration file.
+Create a context from the menu or choose **Guided setup with awsp and ghp**.
+The setup can list AWS profiles, check credentials or start SSO login, and
+select a GitHub CLI account. It saves the selected profile and account name,
+not their credentials.
 
-`ctx use` and `ctx clear` need the shell integration because a child binary
-cannot change its parent shell. After `./scripts/install.sh`, add the printed
-`source .../ctx.sh` line to `.bashrc` or `.zshrc`. For local development, run
-the `source .../ctx.sh` line printed by `make dev`; it provides both `ctx` and
-`ctx-dev` shell functions, while the stable `ctx` command remains the default.
-Then `ctx use <name>` replaces variables managed by the previous context,
-applies the new AWS/GitHub/environment values, and connects its VPN when set.
-`ctx clear` disconnects the configured VPN and unsets the managed variables.
-Clearing local variables does not revoke AWS SSO or GitHub authentication.
+You can also use commands directly:
 
-Choose **Guided setup with awsp and ghp** from the menu, or run `ctx setup`.
-The wizard can select an AWS profile from `awsp list`, check it or start SSO
-login with `awsp use`, then write the profile name into the context. It can
-also list GitHub accounts from `ghp list`, run `ghp login`, validate the chosen
-account, and store its host and username. The wizard never copies AWS or GitHub
-credentials into the context file. VPN commands and environment variables can
-be added during setup; use `ctx config` for free-form changes or to remove
-individual environment variables.
+```sh
+ctx setup acme/platform/dev
+ctx plan acme/platform/dev
+ctx exec acme/platform/dev -- kubectl get pods
+```
 
-`ghp login` may change the active GitHub CLI account as part of the login flow;
-the context runtime later requests the configured account's token explicitly,
-so using a context does not require `ghp use` or change that active account.
+## Shell integration
 
-## Configuration
+`ctx use` and `ctx clear` need shell integration because a child process
+cannot change its parent shell. The installer prints a `source` command; add
+it to `~/.zshrc` or `~/.bashrc`, then restart the shell or source the file.
+The source installer installs the integration for you. If you installed a
+release archive, download `shell/ctx.sh` from the same release tag:
+
+```sh
+CTX_VERSION=v0.1.0 # Use the tag matching the downloaded archive.
+mkdir -p "$HOME/.local/share/ctx"
+curl -fsSL "https://raw.githubusercontent.com/Bedatty-Engineering/context-manger/$CTX_VERSION/shell/ctx.sh" \
+  -o "$HOME/.local/share/ctx/ctx.sh"
+echo 'source "$HOME/.local/share/ctx/ctx.sh"' >> "$HOME/.zshrc"
+source "$HOME/.local/share/ctx/ctx.sh"
+```
+
+Then activate or clear a context:
+
+```sh
+ctx use acme/platform/dev
+ctx clear
+```
+
+`ctx use` replaces variables managed by the previous context, applies the
+new AWS, GitHub, and environment settings, and connects its VPN when configured.
+`ctx clear` disconnects the VPN and unsets those variables. Clearing a local
+context does not revoke AWS SSO or GitHub authentication.
+
+## Commands
+
+| Command | Action |
+| --- | --- |
+| `ctx` | Open the interactive menu. |
+| `ctx setup [context]` | Create or edit a context with guided setup. |
+| `ctx select` | Choose a context and open its shell. |
+| `ctx config` | Edit the JSON configuration. |
+| `ctx init` | Create the configuration file. |
+| `ctx list` | List configured contexts. |
+| `ctx plan <context>` | Preview the settings a context will apply. |
+| `ctx use <context>` | Activate a context in the current shell. |
+| `ctx clear` | Clear the active context from the current shell. |
+| `ctx exec <context> -- <command> [args...]` | Run a command in a context. |
+| `ctx shell <context>` | Open a shell in a context. |
+| `ctx current` | Show the current context. |
+| `ctx doctor` | Check local dependencies and configuration. |
+| `ctx mcp` | Start the read-only MCP server for agents. |
+
+Use `ctx mcp --allow-exec` to expose command execution to an MCP client.
+`ctx help` prints the full command usage.
+
+## Context configuration
+
+`ctx init` creates the configuration file in the operating system's user
+config directory. Edit it with `ctx config` or the **Configure contexts**
+menu option. The editor opens in a separate process and saves only valid JSON.
+By default, `ctx` tries VS Code with `--wait`, then `$VISUAL`, `$EDITOR`,
+and `vi`. Set `CTX_CONFIG` to use a different file.
 
 ```json
 {
   "contexts": {
-    "acme/platform/development": {
+    "acme/platform/dev": {
       "description": "Development environment",
       "aws": { "profile": "acme-development" },
       "github": { "host": "github.com", "user": "acme-work" },
@@ -160,58 +176,27 @@ so using a context does not require `ghp use` or change that active account.
 }
 ```
 
-Context names are arbitrary strings. The `aws.profile` must already be
-configured in AWS CLI and visible to `awsp`. `ctx exec` calls `awsp use <profile>`
-to validate credentials and start SSO login when needed, then applies the
-selected profile and its configured region to the child process. The parent
-shell is not changed.
+The AWS profile must already be configured in AWS CLI and visible to `awsp`.
+`ctx exec` validates it with `awsp use` and applies the profile and region
+only to the child process. The parent shell remains unchanged.
 
-VPN commands are argument arrays, not shell strings. `ctx` executes them
-directly, without shell expansion. Use only configuration you trust: a VPN
-command can run any program available to your user. The connect command must
-finish after establishing the connection; the disconnect command runs after
-the child command or shell exits. Cleanup is best effort.
+For GitHub, `ctx` checks the selected account with `ghp list` and requests
+its token from GitHub CLI. It exposes `GH_TOKEN` (or
+`GH_ENTERPRISE_TOKEN` for another host) only to the child process. It does
+not run `ghp use` or change the active account in the user's global GitHub
+CLI configuration.
 
-`github.host` sets `GH_HOST` for the child process. When `github.user` is set,
-`ctx` checks that account with `ghp list`, then requests its token through
-`gh auth token --user` and exposes it as `GH_TOKEN` (or
-`GH_ENTERPRISE_TOKEN` for another host) only to the child process. It does not
-run `ghp use`, so the active account in the user's global GitHub CLI config is
-unchanged. The GitHub token is held in process memory and is never written to
-the context file or printed by `ctx`.
-
-## Commands
-
-```sh
-ctx init
-ctx list
-ctx plan <context>
-ctx exec <context> -- <command> [args...]
-ctx shell <context>
-ctx current
-ctx doctor
-ctx mcp                     # start the read-only MCP server for agents
-ctx help
-```
+VPN commands are argument arrays and run directly without shell expansion.
+They run with your user permissions, so add only commands you trust. The
+disconnect command runs after the child command or shell exits; cleanup is
+best effort.
 
 ## AI agents
 
 `ctx mcp` exposes `context.list`, `context.describe`, `context.resolve`,
-`context.plan`, `context.current`, and `context.health` over MCP stdio. These
-tools let Codex, Claude Code, and other MCP clients discover environments
-without receiving secret values. To let an agent run a command in a context,
-use the CLI:
-
-```sh
-ctx exec acme/platform/development -- kubectl get pods
-```
-
-Or explicitly enable the MCP execution tool, which starts configured AWS/VPN
-providers and runs the supplied argument array:
-
-```sh
-ctx mcp --allow-exec
-```
+`context.plan`, `context.current`, and `context.health` over MCP stdio.
+These tools let Codex, Claude Code, and other MCP clients discover contexts
+without receiving secret values.
 
 Register the read-only server with Codex:
 
@@ -225,21 +210,45 @@ Register it with Claude Code:
 claude mcp add --transport stdio --scope user ctx -- ctx mcp
 ```
 
-To enable command execution, add `--allow-exec` after `mcp` in the server
-command. This lets the connected agent execute commands using the configured
-local credentials and VPN, so use it only where that access is intended. See
-the [Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
-and [Claude Code MCP guide](https://code.claude.com/docs/en/mcp) for client setup.
+An agent can run a command through the CLI:
+
+```sh
+ctx exec acme/platform/dev -- kubectl get pods
+```
+
+To give the MCP client direct command execution, add `--allow-exec` to its
+server command. This uses the configured local credentials and VPN.
+
+## Local development
+
+Build the regular binary with `make build`; it writes `dist/ctx`. For local
+testing, install a separate `ctx-dev` command and shell integration:
+
+```sh
+make dev
+ctx-dev help
+```
+
+`make dev` installs the development binary in `~/.local/bin` and prints the
+command to source its shell integration. Use `make build-dev` to build without
+installing. Set `DEV_INSTALL_DIR` to choose another install directory.
+
+## Maintainer automation
+
+The repository uses shared workflows from
+[`modules-hub`](https://github.com/Bedatty-Engineering/modules-hub) for PR
+validation, bot approval, releases, and weekly repository maintenance.
+Maintenance cleans stale branches, PRs, issues, and old workflow runs.
+Manual maintenance runs preview changes by default.
 
 ## Privacy
 
-`ctx` does not store credentials or contact a server. Context files are created
-with owner-only permissions. AWS and GitHub authentication remain managed by
-`awsp`, AWS CLI, `ghp`, and GitHub CLI. `ctx plan` shows environment variable
-names without their values. Avoid storing secrets in the context file; secret
-references and keyring integration are planned for a later iteration. A GitHub
-token is available to the command running inside the selected context, as
-required by GitHub CLI's environment-based authentication.
+`ctx` does not store AWS or GitHub credentials or contact a server. Context
+files are local and created with owner-only permissions. Environment variable
+values and VPN commands are stored in the context file, so do not put secrets
+there. AWS and GitHub authentication remain managed by AWS CLI, `awsp`,
+`ghp`, and GitHub CLI. A GitHub token is available to the command running in
+the selected context when GitHub CLI needs it.
 
 ## License
 
