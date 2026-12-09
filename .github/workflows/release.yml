@@ -24,3 +24,14 @@ jobs:
       go_version_file: go.mod
     secrets:
       repository_operator: ${{ secrets.REPOSITORY_OPERATOR }}
+
+  backmerge-stable-to-dev:
+    name: Backmerge stable release into dev
+    needs: release
+    if: needs.release.outputs.has_release == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/backmerge.yml@tier-1
+    secrets:
+      REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
