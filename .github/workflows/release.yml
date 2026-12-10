@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  release:
+    types: [published]
 
 concurrency:
   group: ctx-release-main
@@ -15,7 +17,7 @@ permissions:
 jobs:
   release:
     name: Tag and publish ctx binaries
-    if: github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     uses: Bedatty-Engineering/modules-hub/.github/workflows/go-release.yml@tier-1
@@ -33,5 +35,19 @@ jobs:
       contents: write
       pull-requests: write
     uses: Bedatty-Engineering/modules-hub/.github/workflows/backmerge.yml@tier-1
+    secrets:
+      REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
+
+  changelog:
+    name: Update stable changelog
+    if: github.event_name == 'release' && github.event.release.prerelease == false
+    permissions:
+      contents: write
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/update-changelog.yml@tier-1
+    with:
+      release_tag: ${{ github.event.release.tag_name }}
+      release_url: ${{ github.event.release.html_url }}
+      release_date: ${{ github.event.release.published_at }}
+      release_body: ${{ github.event.release.body }}
     secrets:
       REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
