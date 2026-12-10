@@ -12,3 +12,8 @@
 - Keep examples runnable and avoid including real credentials, secret values, or machine-specific paths.
 
 For `ctx`, diagrams should show the local context file, `awsp`, `ghp`, environment and VPN settings, and the command or shell that receives the context. Make clear whether a feature updates the current shell, a child process, or an MCP client.
+
+## README footer
+
+- End the repository README with the shared Bedatty Engineering footer from [the organization README](https://github.com/Bedatty-Engineering/.github/blob/main/README.md). Keep it identical across repositories.
+- Do not add a separate `Credits` section just to repeat Bedatty Engineering ownership or maintainer attribution. Keep license and copyright notices in their own section.
