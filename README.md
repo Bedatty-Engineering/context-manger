@@ -109,6 +109,17 @@ if needed. Update from a checkout with:
 ./scripts/update.sh
 ```
 
+On Windows PowerShell, update a release binary directly from GitHub:
+
+```powershell
+irm https://raw.githubusercontent.com/Bedatty-Engineering/context-manger/main/scripts/update.ps1 | iex
+```
+
+Set `$env:CTX_VERSION = 'v0.2.0'` before running the command to pin a stable
+release. The updater finds `ctx.exe` on `PATH` or uses `CTX_INSTALL_DIR`, then
+verifies the matching Windows archive against the release checksum before
+replacing the executable.
+
 ## 🗑️ Uninstall
 
 On macOS/Linux, remove the binary and shell integration directly:
