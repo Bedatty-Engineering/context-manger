@@ -28,8 +28,10 @@ jobs:
         config
         docs
         release
+        deps
+        deps-dev
       enforce_source_branches: true
-      allowed_source_branches: feature/*|hotfix/*|dev
+      allowed_source_branches: feature/*|hotfix/*|dev|dependabot/*
       target_branches_for_source_check: main
       # GitHub Advanced Security default setup scans this repository already.
       enable_codeql: false
