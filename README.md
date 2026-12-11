@@ -70,7 +70,7 @@ the read-only server does not return variable values.
 
 | Dependency | Needed for |
 | --- | --- |
-| macOS, Linux, or Windows | Prebuilt release archives |
+| macOS, Linux, or Windows (amd64 or arm64) | Prebuilt release archives |
 | Go 1.22 or later | Build and install from source |
 | [fzf](https://github.com/junegunn/fzf) | Interactive context picker |
 | `awsp` and AWS CLI v2 | Contexts with an AWS profile |
@@ -79,6 +79,13 @@ the read-only server does not return variable values.
 
 AWS, GitHub, and VPN tools are optional unless a context uses them. `fzf` is
 only needed for the interactive picker.
+
+Release binaries are published for macOS, Linux, and Windows on amd64 and
+arm64. The installer and current-shell integration support Bash and Zsh on
+macOS/Linux. There is no PowerShell integration yet, so `ctx use` and
+`ctx clear` cannot update the current PowerShell session. On Windows, download
+and extract the matching archive, then use CLI commands that do not need to
+change the parent shell.
 
 ## 📦 Install
 
@@ -96,12 +103,34 @@ cd context-manger
 ```
 
 The installer puts `ctx` in `~/.local/bin`. Add that directory to `PATH`
-if needed. Update or uninstall from the checkout with:
+if needed. Update from a checkout with:
 
 ```sh
 ./scripts/update.sh
-./scripts/uninstall.sh
 ```
+
+## 🗑️ Uninstall
+
+On macOS/Linux, remove the binary and shell integration directly:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Bedatty-Engineering/context-manger/main/scripts/uninstall.sh | bash
+```
+
+From a checkout, run `./scripts/uninstall.sh`. These commands leave your saved
+contexts in the operating system's config directory. Remove the `source`
+line for `ctx.sh` from `.bashrc` or `.zshrc` as well. Set `CTX_INSTALL_DIR`
+and `CTX_DATA_DIR` before running the command if you used custom directories.
+
+On Windows, remove the executable from `PATH` with PowerShell:
+
+```powershell
+$ctx = Get-Command ctx.exe -ErrorAction SilentlyContinue
+if ($ctx) { Remove-Item -LiteralPath $ctx.Source -Force }
+else { Write-Host 'ctx.exe was not found on PATH' }
+```
+
+This removes the executable only; context configuration is left in place.
 
 ## 🚀 Quick start
 
