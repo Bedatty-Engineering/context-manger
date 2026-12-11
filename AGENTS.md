@@ -7,6 +7,7 @@
 - Windows release binaries must have a PowerShell update path that selects the matching architecture, verifies the published checksum, and documents how to run from a checkout or download directly when supported.
 - State shell integration limits plainly. Do not imply `ctx use` or `ctx clear` can update a PowerShell session until a PowerShell integration exists.
 - Keep Mermaid diagrams and examples specific to current behavior; never imply that `ctx` copies credentials into context configuration.
+- Describe `ctx` MCP as the orchestrator for complete environments and `awsp`/`ghp` MCPs as optional standalone provider interfaces. Do not duplicate provider logic in `ctx`.
 
 ## README structure
 

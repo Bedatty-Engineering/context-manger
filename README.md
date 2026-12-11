@@ -264,6 +264,21 @@ best effort.
 These tools let Codex, Claude Code, and other MCP clients discover contexts
 without receiving secret values.
 
+Use the `ctx` MCP when the agent needs a complete configured environment. If
+it only needs AWS profiles or GitHub accounts, connect the standalone provider
+servers instead:
+
+```sh
+codex mcp add awsp -- awsp mcp
+codex mcp add ghp -- ghp mcp
+```
+
+`awsp` and `ghp` can also be registered directly with Claude Code using
+`claude mcp add --transport stdio --scope user awsp -- awsp mcp` and the same
+command with `ghp` in place of `awsp`. AWS SSO login and GitHub account
+switching are optional server capabilities; their respective READMEs explain
+how to enable them.
+
 Register the read-only server with Codex:
 
 ```sh
