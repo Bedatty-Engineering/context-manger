@@ -662,7 +662,13 @@ func selectAndOpenShell() error {
 		return errExitDashboard
 	}
 	name := strings.TrimPrefix(selectedName, "Context: ")
-	return shellCommand([]string{name})
+	if err := shellCommand([]string{name}); err != nil {
+		return err
+	}
+	// The context picker is opened from the user's shell. Once its child shell
+	// exits normally, close the dashboard too so the prompt is returned instead
+	// of unexpectedly presenting the ctx menu again.
+	return errExitDashboard
 }
 
 func getContext(name string) (Context, error) {
