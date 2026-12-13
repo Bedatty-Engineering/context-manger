@@ -164,17 +164,26 @@ ctx plan acme/platform/dev
 ctx exec acme/platform/dev -- kubectl get pods
 ```
 
-Connect installed AI clients with one guided command:
+Choose one command for the initial setup, based on the permissions you want:
 
-```sh
-ctx agent setup
-```
+| Access | First setup command |
+| --- | --- |
+| Read-only discovery (default) | `ctx agent setup` |
+| Create, update, and delete contexts | `ctx agent setup --allow-manage` |
+| Let the agent run context commands through MCP | `ctx agent setup --allow-exec` |
+| Manage contexts and run commands through MCP | `ctx agent setup --allow-manage --allow-exec` |
 
-This detects installed Codex and Claude Code clients and registers the `ctx`
-MCP server. Use `ctx agent setup --dry-run` to preview changes, or select one
-client with `--codex` or `--claude`. Registration is read-only by default;
-`--allow-exec` explicitly enables the MCP tool that can run commands in a
-context. Restart the client after setup so it loads the new MCP server.
+The command detects installed Codex and Claude Code clients and registers the `ctx`
+MCP server. When `awsp` or `ghp` is installed, setup also registers its
+read-only provider MCP so agents can inspect AWS profiles and GitHub
+identities. Missing providers are skipped. Add `--dry-run` to preview the
+selected setup, or use `--codex` or `--claude` to select one client. Context
+management and command execution are separate permissions.
+
+Restart the client after setup so it loads the new MCP servers. Setup leaves
+existing `ctx`, `awsp`, and `ghp` registrations unchanged. To change a
+registration, remove it from the client first (for example,
+`codex mcp remove ctx` or `claude mcp remove ctx`), then run setup again.
 
 ## 🐚 Shell integration
 
@@ -222,10 +231,12 @@ context does not revoke AWS SSO or GitHub authentication.
 | `ctx shell <context>` | Open a shell in a context. |
 | `ctx current` | Show the current context. |
 | `ctx doctor` | Check local dependencies and configuration. |
-| `ctx mcp` | Start the read-only MCP server for agents. |
-| `ctx agent setup` | Register the context MCP server with installed AI clients. |
+| `ctx mcp [--allow-manage] [--allow-exec]` | Start MCP; context writes and the agent's `context.exec` tool are opt-in. |
+| `ctx agent setup [options]` | Register the context MCP server with installed AI clients. |
 
-Use `ctx mcp --allow-exec` to expose command execution to an MCP client.
+Use `ctx mcp --allow-manage` to expose context create/update/delete tools.
+Add `--allow-exec` separately to expose the agent's `context.exec` tool; it
+does not disable `ctx exec` in the CLI or shell.
 `ctx help` prints the full command usage.
 
 ## ⚙️ Context configuration
@@ -273,12 +284,25 @@ best effort.
 
 ## 🤖 AI agents
 
-`ctx mcp` exposes `context.list`, `context.describe`, `context.resolve`,
-`context.detect`, `context.plan`, `context.current`, and `context.health` over
-MCP stdio. `context.detect` matches the current repository's Git remote to a
-context association; if a remote is not available to the MCP process, the
-agent can pass it explicitly. These tools let Codex, Claude Code, and other
-MCP clients discover contexts without receiving environment variable values.
+`ctx mcp` exposes read-only discovery tools over MCP stdio, including
+`context.list`, `context.describe`, `context.detect`, `context.plan`, and
+`context.health`. `context.detect` matches the current repository's Git remote
+to a context association; if a remote is not available to the MCP process, the
+agent can pass it explicitly. The discovery tools do not return environment
+variable values.
+
+With `--allow-manage`, the MCP also exposes `context.create`, `context.update`,
+and `context.delete`. The agent can prepare an environment with its repository,
+AWS profile name, GitHub account name, variables, and VPN commands, then revise
+or remove that configuration as needed. Deleting a context requires the exact
+context name and should only be done when requested. This permission changes
+local context configuration; it does not enable command execution.
+
+`--allow-exec` is the agent's MCP execution permission: it exposes the
+`context.exec` tool for running a command in a selected environment. It does
+not disable the regular `ctx exec` CLI command for a person or shell. You can
+enable context management without exposing `context.exec`, or explicitly
+enable both MCP permissions.
 
 Add repository associations during `ctx setup` or in the context JSON. For
 example, this context matches the HTTPS or SSH remote for the same repository:
@@ -295,16 +319,25 @@ example, this context matches the HTTPS or SSH remote for the same repository:
 }
 ```
 
-Run `ctx agent setup` once per machine. It adds a managed `ctx` section to
-global agent instructions so clients know to discover a matching context and
-review its plan before using it. Existing instruction content is preserved.
-The setup command does not register the standalone `awsp` or `ghp` MCP servers;
-connect those separately only if you want their AWS-profile or GitHub-account
-tools without the full `ctx` workflow.
+Run `ctx agent setup --allow-manage` once per machine to let the agent manage
+contexts. Setup adds a managed `ctx` section to global agent instructions so
+clients know to discover a matching context and review its plan before using
+it. Existing instruction content is preserved. When `awsp` and `ghp` binaries
+are available, setup also registers their read-only MCPs so agents can list
+configured AWS profiles and GitHub identities. Setup skips missing providers
+and leaves existing `ctx`, `awsp`, or `ghp` MCP registrations unchanged.
+Registrations created by setup do not expose AWS SSO login or GitHub account
+switching; those actions require separate opt-in flags in the provider MCPs.
 
-Use the `ctx` MCP when the agent needs a complete configured environment. If
-it only needs AWS profiles or GitHub accounts, connect the standalone provider
-servers instead:
+Context environment values are saved in the local JSON configuration file.
+They are not encrypted and `ctx` is not a secrets manager. Do not ask an agent
+to invent or retrieve secret values; use local provider authentication and
+secret stores for credentials.
+
+Use the `ctx` MCP when the agent needs a complete configured environment. The
+read-only `awsp` and `ghp` MCPs provide standalone AWS-profile and GitHub-account
+discovery; setup registers them automatically when installed. To add them
+manually:
 
 ```sh
 codex mcp add awsp -- awsp mcp
@@ -337,7 +370,8 @@ ctx exec acme/platform/dev -- kubectl get pods
 ```
 
 To give the MCP client direct command execution, add `--allow-exec` to its
-server command. This uses the configured local credentials and VPN.
+server command. This uses the configured local credentials and VPN. Context
+management and command execution can be enabled independently.
 
 ## 🛠️ Local development
 

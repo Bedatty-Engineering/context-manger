@@ -106,16 +106,21 @@ func run(args []string) error {
 		}
 		return clearContext(shellOutput)
 	case "mcp":
-		allowExec := false
-		if len(args) == 2 && args[1] == "--allow-exec" {
-			allowExec = true
-		} else if len(args) != 1 {
-			return fmt.Errorf("usage: %s mcp [--allow-exec]", commandName())
+		allowExec, allowManage := false, false
+		for _, option := range args[1:] {
+			switch option {
+			case "--allow-exec":
+				allowExec = true
+			case "--allow-manage":
+				allowManage = true
+			default:
+				return fmt.Errorf("usage: %s mcp [--allow-exec] [--allow-manage]", commandName())
+			}
 		}
-		return serveMCP(allowExec)
+		return serveMCP(allowExec, allowManage)
 	case "agent":
 		if len(args) < 2 || args[1] != "setup" {
-			return errors.New("usage: ctx agent setup [--codex] [--claude] [--dry-run] [--allow-exec]")
+			return errors.New("usage: ctx agent setup [--codex] [--claude] [--dry-run] [--allow-exec] [--allow-manage]")
 		}
 		return setupAgentClients(args[2:])
 	case "select":
@@ -165,7 +170,7 @@ Usage:
   %s shell <context>
   %s current
   %s doctor
-  %s mcp [--allow-exec]         Start the MCP server (execution is opt-in)
+  %s mcp [options]              Start MCP (management and execution are opt-in)
   %s agent setup [options]      Connect Codex/Claude and install ctx guidance
   %s help
 
@@ -708,7 +713,7 @@ func validate(name string, c Context) error {
 	}
 	for _, remote := range c.Repositories {
 		if _, err := normalizeGitRemote(remote); err != nil {
-			return fmt.Errorf("context %q has invalid repository remote %q: %w", name, remote, err)
+			return fmt.Errorf("context %q has invalid repository remote: %w", name, err)
 		}
 	}
 	reserved := map[string]bool{
