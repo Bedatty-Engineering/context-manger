@@ -89,10 +89,25 @@ change the parent shell.
 
 ## 📦 Install
 
-Download the archive for your operating system and architecture from
-[GitHub Releases](https://github.com/Bedatty-Engineering/context-manger/releases).
-Each release includes checksums and generated release notes. Add the extracted
-`ctx` executable to a directory on your `PATH`.
+Install the latest release and configure global Codex/Claude access with one
+command on macOS or Linux (Bash/Zsh):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Bedatty-Engineering/context-manger/main/scripts/install-release.sh | bash
+```
+
+The installer detects your OS and architecture, verifies the release checksum,
+installs `ctx`, configures Bash/Zsh integration and `PATH`, and registers the
+user-scoped MCP plus persistent global instructions for installed Codex and
+Claude Code clients. After restarting the terminal and agent app, `ctx` is
+available in new sessions across repositories. Context management is enabled;
+command execution stays disabled unless you separately opt in with
+`--allow-exec`. Run `ctx init` and `ctx setup` when you are ready to add local
+contexts. Releases for Windows are available from
+[GitHub Releases](https://github.com/Bedatty-Engineering/context-manger/releases)
+for manual installation.
+
+To build and install from source instead:
 
 To build and install from source:
 
@@ -102,12 +117,17 @@ cd context-manger
 ./scripts/install.sh
 ```
 
-The installer puts `ctx` in `~/.local/bin`. Add that directory to `PATH`
-if needed. Update from a checkout with:
+The source installer puts `ctx` in `~/.local/bin`. Add that directory to
+`PATH` if needed. Update to the latest macOS/Linux release and refresh the
+global agent setup with:
 
 ```sh
-./scripts/update.sh
+curl -fsSL https://raw.githubusercontent.com/Bedatty-Engineering/context-manger/main/scripts/install-release.sh | bash -s -- --update
 ```
+
+If an agent client already has a `ctx` MCP registration, setup leaves its
+permissions unchanged. Remove that registration before rerunning the installer
+to replace it with the new permission flags.
 
 On Windows PowerShell, update a release binary directly from GitHub:
 
