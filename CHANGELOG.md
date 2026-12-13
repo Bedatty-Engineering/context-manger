@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.6.1](https://github.com/Bedatty-Engineering/context-manger/releases/tag/v0.6.1) (2026-12-13)
+
+### 🐛 Fixes
+
+* **release:** enable stable changelog recovery — by @bedatty ([#33](https://github.com/Bedatty-Engineering/context-manger/pull/33))
+
+**Compare:** [Changes since the previous release](https://github.com/Bedatty-Engineering/context-manger/compare/v0.6.0...v0.6.1)
+
 ## [v0.6.0](https://github.com/Bedatty-Engineering/context-manger/releases/tag/v0.6.0) (2026-12-13)
 
 ### ✨ Features
@@ -78,6 +86,7 @@
 * **config:** consume workflow tier-1 ([#2](https://github.com/Bedatty-Engineering/context-manger/pull/2)) — by @bedatty
 
 **Compare:** [Commits in v0.1.0](https://github.com/Bedatty-Engineering/context-manger/commits/v0.1.0)
+
 
 
 
