@@ -21,13 +21,18 @@ type agentClient struct {
 	bin  string
 }
 
+type providerMCP struct {
+	name string
+	bin  string
+}
+
 func setupAgentClients(args []string) error {
 	selected := map[string]bool{}
-	dryRun, allowExec, explicit := false, false, false
+	dryRun, allowExec, allowManage, explicit := false, false, false, false
 	for _, arg := range args {
 		switch arg {
 		case "--help", "-h":
-			fmt.Fprintf(os.Stdout, "Usage: %s agent setup [--codex] [--claude] [--dry-run] [--allow-exec]\n", commandName())
+			fmt.Fprintf(os.Stdout, "Usage: %s agent setup [--codex] [--claude] [--dry-run] [--allow-exec] [--allow-manage]\n", commandName())
 			return nil
 		case "--codex":
 			selected["codex"], explicit = true, true
@@ -37,6 +42,8 @@ func setupAgentClients(args []string) error {
 			dryRun = true
 		case "--allow-exec":
 			allowExec = true
+		case "--allow-manage":
+			allowManage = true
 		default:
 			return fmt.Errorf("unknown agent setup option %q (try: %s agent setup --help)", arg, commandName())
 		}
@@ -63,6 +70,7 @@ func setupAgentClients(args []string) error {
 		}
 		clients = append(clients, agentClient{name: name, bin: bin})
 	}
+	providers := discoverProviderMCPs()
 
 	if dryRun {
 		fmt.Println("AI agent setup preview (no files or agent settings will be changed)")
@@ -73,6 +81,18 @@ func setupAgentClients(args []string) error {
 		fmt.Println("  MCP command access: requested (--allow-exec; existing servers are left unchanged)")
 	} else {
 		fmt.Println("  MCP command access: off (read-only discovery)")
+	}
+	if allowManage {
+		fmt.Println("  Context management: requested (--allow-manage; existing servers are left unchanged)")
+	} else {
+		fmt.Println("  Context management: off (read-only discovery)")
+	}
+	for _, provider := range providers {
+		if provider.bin == "" {
+			fmt.Printf("  %s: binary not found on PATH; provider MCP skipped\n", provider.name)
+		} else {
+			fmt.Printf("  %s: read-only provider MCP available (%s)\n", provider.name, provider.bin)
+		}
 	}
 
 	executable, err := os.Executable()
@@ -87,41 +107,27 @@ func setupAgentClients(args []string) error {
 	if allowExec {
 		mcpArgs = append(mcpArgs, "--allow-exec")
 	}
-
-	for _, client := range clients {
-		exists, err := agentMCPExists(client)
-		if err != nil {
-			return fmt.Errorf("inspect %s MCP settings: %w", client.name, err)
-		}
-		if exists {
-			fmt.Printf("  %s: a server named ctx already exists; left unchanged", client.name)
-			if allowExec {
-				fmt.Print(" (remove it and rerun setup to change its command permissions)")
-			}
-			fmt.Println()
-			continue
-		}
-		command := append([]string{executable}, mcpArgs...)
-		var addArgs []string
-		switch client.name {
-		case "codex":
-			addArgs = append([]string{"mcp", "add", "ctx", "--"}, command...)
-		case "claude":
-			addArgs = append([]string{"mcp", "add", "--transport", "stdio", "--scope", "user", "ctx", "--"}, command...)
-		}
-		if dryRun {
-			fmt.Printf("  %s: would add user MCP server `ctx` using %q\n", client.name, command)
-			continue
-		}
-		output, err := exec.Command(client.bin, addArgs...).CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("register ctx with %s: %w: %s", client.name, err, strings.TrimSpace(string(output)))
-		}
-		fmt.Printf("  %s: MCP server registered\n", client.name)
+	if allowManage {
+		mcpArgs = append(mcpArgs, "--allow-manage")
 	}
 
 	for _, client := range clients {
-		path, body, err := agentInstructionFile(client.name)
+		command := append([]string{executable}, mcpArgs...)
+		if err := registerAgentMCP(client, "ctx", command, dryRun, allowExec || allowManage); err != nil {
+			return err
+		}
+		for _, provider := range providers {
+			if provider.bin == "" {
+				continue
+			}
+			if err := registerAgentMCP(client, provider.name, []string{provider.bin, "mcp"}, dryRun, false); err != nil {
+				return err
+			}
+		}
+	}
+
+	for _, client := range clients {
+		path, body, err := agentInstructionFile(client.name, allowManage, allowExec)
 		if err != nil {
 			return err
 		}
@@ -135,26 +141,73 @@ func setupAgentClients(args []string) error {
 		fmt.Printf("  %s instructions: updated %s\n", client.name, path)
 	}
 	if !dryRun {
-		fmt.Println("\nNext: add a repository remote to a context with `ctx setup`, then restart the agent client.")
+		fmt.Println("\nNext: add a repository remote to a context with `ctx setup`, then restart the agent client. awsp and ghp MCPs stay read-only; authentication and account changes remain opt-in in their provider CLIs.")
 	}
 	return nil
 }
 
-func agentMCPExists(client agentClient) (bool, error) {
-	// Query only the ctx entry. Claude's `mcp list` health-checks all approved
-	// remote servers, which is unrelated to configuring this local integration.
-	output, err := exec.Command(client.bin, "mcp", "get", "ctx").CombinedOutput()
+func discoverProviderMCPs() []providerMCP {
+	providers := make([]providerMCP, 0, 2)
+	for _, name := range []string{"awsp", "ghp"} {
+		bin, err := exec.LookPath(name)
+		if err != nil {
+			providers = append(providers, providerMCP{name: name})
+			continue
+		}
+		providers = append(providers, providerMCP{name: name, bin: bin})
+	}
+	return providers
+}
+
+func registerAgentMCP(client agentClient, serverName string, command []string, dryRun, permissionChangeRequested bool) error {
+	exists, err := agentMCPExists(client, serverName)
+	if err != nil {
+		return fmt.Errorf("inspect %s MCP settings: %w", client.name, err)
+	}
+	if exists {
+		fmt.Printf("  %s: MCP server %q already exists; left unchanged", client.name, serverName)
+		if serverName == "ctx" && permissionChangeRequested {
+			fmt.Print(" (remove it and rerun setup to change its permissions)")
+		}
+		fmt.Println()
+		return nil
+	}
+	var addArgs []string
+	switch client.name {
+	case "codex":
+		addArgs = append([]string{"mcp", "add", serverName, "--"}, command...)
+	case "claude":
+		addArgs = append([]string{"mcp", "add", "--transport", "stdio", "--scope", "user", serverName, "--"}, command...)
+	default:
+		return fmt.Errorf("unsupported agent client %q", client.name)
+	}
+	if dryRun {
+		fmt.Printf("  %s: would run %s %q\n", client.name, client.bin, addArgs)
+		return nil
+	}
+	output, err := exec.Command(client.bin, addArgs...).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("register MCP server %q with %s: %w: %s", serverName, client.name, err, strings.TrimSpace(string(output)))
+	}
+	fmt.Printf("  %s: MCP server %q registered\n", client.name, serverName)
+	return nil
+}
+
+func agentMCPExists(client agentClient, serverName string) (bool, error) {
+	// Query only this entry. Claude's `mcp list` health-checks all approved
+	// remote servers, which is unrelated to configuring local integrations.
+	output, err := exec.Command(client.bin, "mcp", "get", serverName).CombinedOutput()
 	if err != nil {
 		message := strings.ToLower(string(output))
 		if strings.Contains(message, "no mcp server named") || strings.Contains(message, "not found") {
 			return false, nil
 		}
-		return false, fmt.Errorf("inspect ctx MCP entry: %w: %s", err, strings.TrimSpace(string(output)))
+		return false, fmt.Errorf("inspect MCP entry %q: %w: %s", serverName, err, strings.TrimSpace(string(output)))
 	}
 	return true, nil
 }
 
-func agentInstructionFile(client string) (string, string, error) {
+func agentInstructionFile(client string, allowManage, allowExec bool) (string, string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", "", err
@@ -168,14 +221,33 @@ func agentInstructionFile(client string) (string, string, error) {
 	default:
 		return "", "", fmt.Errorf("unsupported agent client %q", client)
 	}
+	managementGuidance := "- Context creation and changes are disabled. Ask the user to rerun `ctx agent setup --allow-manage` if context management is needed."
+	if allowManage {
+		managementGuidance = strings.Join([]string{
+			"- Use `context.create` and `context.update` to prepare environments when needed. Ask only for missing choices; do not ask for or print secrets.",
+			"- Context values are stored in the local JSON file and are not a secrets manager. Keep secret values in the existing provider credential stores.",
+			"- Delete a context only when the user explicitly asks; `context.delete` requires its exact name as `confirmName`.",
+			"- `--allow-manage` permits local context configuration changes. It does not permit command execution; that separately requires `--allow-exec`.",
+			"- Existing `ctx` MCP registrations are not replaced by setup. Remove and re-add the server to change its permission flags.",
+			"- If a context management tool is unavailable, this client may have had an older `ctx` MCP registration; remove it and rerun `ctx agent setup --allow-manage`.",
+		}, "\n")
+	}
+	executionGuidance := "- This setup does not grant the `context.exec` MCP tool. If it is unavailable, do not invoke `ctx exec` or `ctx shell` through a shell tool as a workaround; ask the user before running commands in a context. `--allow-exec` controls MCP access only; the CLI remains directly callable by a human."
+	if allowExec {
+		executionGuidance = "- When the `context.exec` MCP tool is available, use it to run commands in a context. It starts AWS/VPN sessions and may have external side effects, so get user direction before cloud or VPN operations. `--allow-exec` enables this MCP tool; the CLI remains separately callable by a human."
+	}
 	body := fmt.Sprintf(`## ctx context manager (%s)
 
 - For tasks that use AWS, GitHub, VPN, or configured environment settings, call the `+"`context.detect`"+` MCP tool first; omit `+"`remote`"+` to use this repository's origin remote.
+- When the `+"`awsp`"+` MCP is available, call `+"`awsp.profiles.list`"+` to choose a valid local AWS profile name and use it in `+"`awsProfile`"+`.
+- When the `+"`ghp`"+` MCP is available, call `+"`ghp.accounts.list`"+` to choose a valid GitHub account name and use it in `+"`githubUser`"+`.
 - If no context matches, inspect `+"`context.list`"+` and choose only when the context description makes the intended environment clear.
 - Use `+"`context.plan`"+` or `+"`context.resolve`"+` before activation. Do not request or print configured environment variable values.
-- Run commands in a context with `+"`%s exec <context> -- <command> [args...]`"+`. Treat VPN and cloud operations as external actions and get user direction before invoking them.
-- `+"`context.exec`"+` is available only when the registered server was configured with `+"`ctx mcp --allow-exec`"+`. The normal setup keeps it disabled, and agent setup leaves existing server registrations unchanged.
-	`, title, commandName())
+
+%s
+
+%s
+	`, title, managementGuidance, executionGuidance)
 	return path, managedInstructionBlock(body), nil
 }
 
@@ -250,28 +322,30 @@ func normalizeGitRemote(remote string) (string, error) {
 		return "", errors.New("value cannot be empty")
 	}
 	if strings.HasPrefix(remote, "git@") || strings.Contains(remote, ":") && !strings.Contains(remote, "://") {
+		// SCP-style remotes may contain an SSH user (or even a legacy
+		// user:password prefix). Drop everything before the final @ before
+		// canonicalizing so summaries can never echo embedded credentials.
+		if at := strings.LastIndex(remote, "@"); at >= 0 {
+			remote = remote[at+1:]
+		}
 		parts := strings.SplitN(remote, ":", 2)
 		if len(parts) != 2 {
-			return "", fmt.Errorf("unsupported Git remote %q", remote)
+			return "", errors.New("unsupported Git remote format")
 		}
-		host := strings.TrimPrefix(parts[0], "git@")
-		if at := strings.LastIndex(host, "@"); at >= 0 {
-			host = host[at+1:]
-		}
-		return canonicalRepository(host, parts[1])
+		return canonicalRepository(parts[0], parts[1])
 	}
 	parsed, err := url.Parse(remote)
 	if err != nil {
-		return "", fmt.Errorf("parse %q: %w", remote, err)
+		return "", errors.New("invalid Git remote URL")
 	}
 	if parsed.Scheme == "" {
 		parsed, err = url.Parse("https://" + remote)
 		if err != nil {
-			return "", fmt.Errorf("parse %q: %w", remote, err)
+			return "", errors.New("invalid Git remote URL")
 		}
 	}
 	if parsed.Hostname() == "" {
-		return "", fmt.Errorf("unsupported Git remote %q", remote)
+		return "", errors.New("unsupported Git remote URL")
 	}
 	return canonicalRepository(parsed.Hostname(), parsed.Path)
 }
