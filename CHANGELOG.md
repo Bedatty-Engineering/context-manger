@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.5.0](https://github.com/Bedatty-Engineering/context-manger/releases/tag/v0.5.0) (2026-12-13)
+
+### ✨ Features
+
+* **config:** let agents manage contexts — by @bedatty ([#29](https://github.com/Bedatty-Engineering/context-manger/pull/29))
+
+**Compare:** [Changes since the previous release](https://github.com/Bedatty-Engineering/context-manger/compare/v0.4.0...v0.5.0)
+
 ## [v0.4.0](https://github.com/Bedatty-Engineering/context-manger/releases/tag/v0.4.0) (2026-12-13)
 
 ### ✨ Features
@@ -62,5 +70,6 @@
 * **config:** consume workflow tier-1 — by @bedatty ([#2](https://github.com/Bedatty-Engineering/context-manger/pull/2))
 
 **Compare:** [Commits in v0.1.0](https://github.com/Bedatty-Engineering/context-manger/commits/v0.1.0)
+
 
 
