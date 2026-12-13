@@ -20,11 +20,12 @@ const configName = "contexts.json"
 var errExitDashboard = errors.New("exit context manager")
 
 type Context struct {
-	Description string            `json:"description,omitempty"`
-	AWS         *AWSConfig        `json:"aws,omitempty"`
-	GitHub      *GitHubConfig     `json:"github,omitempty"`
-	Environment map[string]string `json:"environment,omitempty"`
-	VPN         *VPNConfig        `json:"vpn,omitempty"`
+	Description  string            `json:"description,omitempty"`
+	Repositories []string          `json:"repositories,omitempty"`
+	AWS          *AWSConfig        `json:"aws,omitempty"`
+	GitHub       *GitHubConfig     `json:"github,omitempty"`
+	Environment  map[string]string `json:"environment,omitempty"`
+	VPN          *VPNConfig        `json:"vpn,omitempty"`
 }
 
 type AWSConfig struct {
@@ -112,6 +113,11 @@ func run(args []string) error {
 			return fmt.Errorf("usage: %s mcp [--allow-exec]", commandName())
 		}
 		return serveMCP(allowExec)
+	case "agent":
+		if len(args) < 2 || args[1] != "setup" {
+			return errors.New("usage: ctx agent setup [--codex] [--claude] [--dry-run] [--allow-exec]")
+		}
+		return setupAgentClients(args[2:])
 	case "select":
 		if len(args) != 1 {
 			return errors.New("usage: ctx select")
@@ -160,10 +166,11 @@ Usage:
   %s current
   %s doctor
   %s mcp [--allow-exec]         Start the MCP server (execution is opt-in)
+  %s agent setup [options]      Connect Codex/Claude and install ctx guidance
   %s help
 
 Contexts live in the OS config directory under ctx/contexts.json. See README.md for configuration examples.
-`, command, command, command, command, command, command, command, command, command, command, command, command, command, command, command, command)
+`, command, command, command, command, command, command, command, command, command, command, command, command, command, command, command, command, command)
 }
 
 func commandName() string {
@@ -245,7 +252,7 @@ func openDashboard() error {
 		return fmt.Errorf("fzf is required for the interactive menu; use `%s config` or install fzf", commandName())
 	}
 	printBanner()
-	options := "Open a context shell\nConfigure contexts\nExit\n"
+	options := "Open a context shell\nConfigure contexts\nConnect AI agents\nExit\n"
 	for {
 		cmd := exec.Command("fzf", "--prompt=ctx > ", "--header=Choose an action", "--layout=reverse", "--height=~40%", "--border=rounded", "--border-label= ctx ")
 		cmd.Stdin = strings.NewReader(options)
@@ -278,6 +285,10 @@ func openDashboard() error {
 					return nil
 				}
 				return err
+			}
+		case "Connect AI agents":
+			if err := setupAgentClients(nil); err != nil {
+				fmt.Fprintf(os.Stderr, "\nCould not configure AI agents: %v\nReturning to the menu.\n", err)
 			}
 		default:
 			return nil
@@ -693,6 +704,11 @@ func validate(name string, c Context) error {
 	for k := range c.Environment {
 		if !isShellVariableName(k) {
 			return fmt.Errorf("context %q has invalid environment variable name %q", name, k)
+		}
+	}
+	for _, remote := range c.Repositories {
+		if _, err := normalizeGitRemote(remote); err != nil {
+			return fmt.Errorf("context %q has invalid repository remote %q: %w", name, remote, err)
 		}
 	}
 	reserved := map[string]bool{

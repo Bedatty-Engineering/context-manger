@@ -36,14 +36,15 @@ type mcpToolResult struct {
 }
 
 type mcpContextSummary struct {
-	Name        string   `json:"name"`
-	Description string   `json:"description,omitempty"`
-	Providers   []string `json:"providers"`
-	Environment []string `json:"environmentVariables,omitempty"`
-	AWSProfile  string   `json:"awsProfile,omitempty"`
-	GitHubHost  string   `json:"githubHost,omitempty"`
-	GitHubUser  string   `json:"githubUser,omitempty"`
-	VPN         bool     `json:"vpnConfigured,omitempty"`
+	Name         string   `json:"name"`
+	Description  string   `json:"description,omitempty"`
+	Repositories []string `json:"repositories,omitempty"`
+	Providers    []string `json:"providers"`
+	Environment  []string `json:"environmentVariables,omitempty"`
+	AWSProfile   string   `json:"awsProfile,omitempty"`
+	GitHubHost   string   `json:"githubHost,omitempty"`
+	GitHubUser   string   `json:"githubUser,omitempty"`
+	VPN          bool     `json:"vpnConfigured,omitempty"`
 }
 
 func serveMCP(allowExec bool) error {
@@ -91,7 +92,7 @@ func handleMCP(request mcpRequest, allowExec bool) mcpResponse {
 			"protocolVersion": "2024-11-05",
 			"capabilities":    map[string]any{"tools": map[string]any{}},
 			"serverInfo":      map[string]string{"name": "ctx", "version": "0.1.0"},
-			"instructions":    "Use context.list and context.describe to discover local contexts. context.exec is available only when the server is started with --allow-exec; it runs the supplied argument array inside the selected context.",
+			"instructions":    "Use context.detect to match this repository to a configured context. Use context.list and context.describe when no repository mapping exists. context.exec is available only when the server is started with --allow-exec; it runs the supplied argument array inside the selected context.",
 		}
 	case "ping":
 		response.Result = map[string]any{}
@@ -125,6 +126,7 @@ func mcpTools(allowExec bool) []map[string]any {
 		{"name": "context.resolve", "description": "Resolve a named context into its providers and configured environment variable names.", "inputSchema": objectSchema(map[string]any{"name": stringSchema("Context name.")}, "name")},
 		{"name": "context.plan", "description": "Preview a context session without authenticating or running provider commands.", "inputSchema": objectSchema(map[string]any{"name": stringSchema("Context name.")}, "name")},
 		{"name": "context.current", "description": "Return the context name for the current ctx child process, if set.", "inputSchema": objectSchema(nil)},
+		{"name": "context.detect", "description": "Find the configured context associated with a Git repository remote. If remote is omitted, uses this process working directory's origin remote.", "inputSchema": objectSchema(map[string]any{"remote": stringSchema("Optional HTTPS or SSH Git remote URL. Omit to detect the current repository.")})},
 		{"name": "context.health", "description": "Check configured tools and context validity without starting a session.", "inputSchema": objectSchema(nil)},
 	}
 	if allowExec {
@@ -195,6 +197,16 @@ func callMCPTool(toolName string, args map[string]any, allowExec bool) (string, 
 			return marshalToolResult(map[string]string{"context": "", "status": "no ctx session"})
 		}
 		return marshalToolResult(map[string]string{"context": name, "status": "active"})
+	case "context.detect":
+		remote := ""
+		if raw, exists := args["remote"]; exists {
+			var ok bool
+			remote, ok = raw.(string)
+			if !ok {
+				return "", errors.New("remote must be a string when provided")
+			}
+		}
+		return detectContext(remote)
 	case "context.health":
 		return healthSummary()
 	case "context.exec":
@@ -284,7 +296,7 @@ func summarizeContext(name string, ctx Context) mcpContextSummary {
 		envKeys = append(envKeys, k)
 	}
 	sort.Strings(envKeys)
-	summary := mcpContextSummary{Name: name, Description: ctx.Description, Providers: providers, Environment: envKeys}
+	summary := mcpContextSummary{Name: name, Description: ctx.Description, Repositories: ctx.Repositories, Providers: providers, Environment: envKeys}
 	if ctx.AWS != nil {
 		summary.AWSProfile = ctx.AWS.Profile
 	}
