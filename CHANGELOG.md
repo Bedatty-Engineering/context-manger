@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.4.0](https://github.com/Bedatty-Engineering/context-manger/releases/tag/v0.4.0) (2026-12-13)
+
+### ✨ Features
+
+* **config:** add agent-ready context setup — by @bedatty ([#28](https://github.com/Bedatty-Engineering/context-manger/pull/28))
+
+**Compare:** [Changes since the previous release](https://github.com/Bedatty-Engineering/context-manger/compare/v0.3.1...v0.4.0)
+
 ## [v0.3.1](https://github.com/Bedatty-Engineering/context-manger/releases/tag/v0.3.1) (2026-12-12)
 
 ### 📚 Documentation
@@ -54,4 +62,5 @@
 * **config:** consume workflow tier-1 — by @bedatty ([#2](https://github.com/Bedatty-Engineering/context-manger/pull/2))
 
 **Compare:** [Commits in v0.1.0](https://github.com/Bedatty-Engineering/context-manger/commits/v0.1.0)
+
 
