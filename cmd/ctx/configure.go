@@ -159,23 +159,40 @@ func configureContext(initialName string) error {
 	}
 
 	context := cfg.Contexts[name]
-	setupStep(2, 6, "Description", "Add a note to help you recognize when to use it. Leave blank to skip.")
+	setupStep(2, 7, "Description", "Add a note to help you recognize when to use it. Leave blank to skip.")
 	if context.Description, err = promptValue(reader, "Description (optional)", context.Description); err != nil {
 		return err
 	}
-	setupStep(3, 6, "AWS", "Select an awsp profile, enter one manually, or skip AWS.")
+	setupStep(3, 7, "Repository", "Associate Git remotes so AI agents can find this context automatically. Leave blank to keep current associations, or enter none to remove them.")
+	repositories, err := promptValue(reader, "Repository remote(s), comma-separated (optional)", strings.Join(context.Repositories, ", "))
+	if err != nil {
+		return err
+	}
+	if strings.EqualFold(strings.TrimSpace(repositories), "none") {
+		context.Repositories = nil
+	} else if strings.TrimSpace(repositories) != "" {
+		context.Repositories = nil
+		for _, remote := range strings.Split(repositories, ",") {
+			normalized, normalizeErr := normalizeGitRemote(remote)
+			if normalizeErr != nil {
+				return fmt.Errorf("repository remote: %w", normalizeErr)
+			}
+			context.Repositories = append(context.Repositories, normalized)
+		}
+	}
+	setupStep(4, 7, "AWS", "Select an awsp profile, enter one manually, or skip AWS.")
 	if context.AWS, err = configureAWS(reader, context.AWS); err != nil {
 		return err
 	}
-	setupStep(4, 6, "GitHub", "Select a ghp account for a host, or skip GitHub.")
+	setupStep(5, 7, "GitHub", "Select a ghp account for a host, or skip GitHub.")
 	if context.GitHub, err = configureGitHub(reader, context.GitHub); err != nil {
 		return err
 	}
-	setupStep(5, 6, "Environment variables", "Add NAME=value entries. Values are saved in your local context config; press Enter on an empty line when done.")
+	setupStep(6, 7, "Environment variables", "Add NAME=value entries. Values are saved in your local context config; press Enter on an empty line when done.")
 	if err := configureEnvironment(reader, name, &context); err != nil {
 		return err
 	}
-	setupStep(6, 6, "VPN", "Optionally provide connect and disconnect commands.")
+	setupStep(7, 7, "VPN", "Optionally provide connect and disconnect commands.")
 	if context.VPN, err = configureVPN(reader, context.VPN); err != nil {
 		return err
 	}

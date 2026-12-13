@@ -64,7 +64,7 @@ the read-only server does not return variable values.
 - Run a command or shell with AWS credentials, a GitHub identity, and variables.
 - Connect and disconnect a VPN with configured commands.
 - Switch or clear the context in the current shell with `ctx use` and `ctx clear`.
-- Give Codex, Claude Code, and other MCP clients read-only context discovery.
+- Set up Codex and Claude Code with one command and give agents repository-aware context discovery.
 
 ## ✅ Requirements
 
@@ -152,8 +152,9 @@ ctx
 
 Create a context from the menu or choose **Guided setup with awsp and ghp**.
 The setup can list AWS profiles, check credentials or start SSO login, and
-select a GitHub CLI account. It saves the selected profile and account name,
-not their credentials.
+select a GitHub CLI account. You can also associate the context with a Git
+remote so an agent can find it while working in that repository. It saves the
+selected profile and account name, not their credentials.
 
 You can also use commands directly:
 
@@ -162,6 +163,18 @@ ctx setup acme/platform/dev
 ctx plan acme/platform/dev
 ctx exec acme/platform/dev -- kubectl get pods
 ```
+
+Connect installed AI clients with one guided command:
+
+```sh
+ctx agent setup
+```
+
+This detects installed Codex and Claude Code clients and registers the `ctx`
+MCP server. Use `ctx agent setup --dry-run` to preview changes, or select one
+client with `--codex` or `--claude`. Registration is read-only by default;
+`--allow-exec` explicitly enables the MCP tool that can run commands in a
+context. Restart the client after setup so it loads the new MCP server.
 
 ## 🐚 Shell integration
 
@@ -210,6 +223,7 @@ context does not revoke AWS SSO or GitHub authentication.
 | `ctx current` | Show the current context. |
 | `ctx doctor` | Check local dependencies and configuration. |
 | `ctx mcp` | Start the read-only MCP server for agents. |
+| `ctx agent setup` | Register the context MCP server with installed AI clients. |
 
 Use `ctx mcp --allow-exec` to expose command execution to an MCP client.
 `ctx help` prints the full command usage.
@@ -260,9 +274,33 @@ best effort.
 ## 🤖 AI agents
 
 `ctx mcp` exposes `context.list`, `context.describe`, `context.resolve`,
-`context.plan`, `context.current`, and `context.health` over MCP stdio.
-These tools let Codex, Claude Code, and other MCP clients discover contexts
-without receiving secret values.
+`context.detect`, `context.plan`, `context.current`, and `context.health` over
+MCP stdio. `context.detect` matches the current repository's Git remote to a
+context association; if a remote is not available to the MCP process, the
+agent can pass it explicitly. These tools let Codex, Claude Code, and other
+MCP clients discover contexts without receiving environment variable values.
+
+Add repository associations during `ctx setup` or in the context JSON. For
+example, this context matches the HTTPS or SSH remote for the same repository:
+
+```json
+{
+  "contexts": {
+    "acme/platform/dev": {
+      "description": "Development environment",
+      "repositories": ["git@github.com:acme/platform.git"],
+      "aws": { "profile": "acme-development" }
+    }
+  }
+}
+```
+
+Run `ctx agent setup` once per machine. It adds a managed `ctx` section to
+global agent instructions so clients know to discover a matching context and
+review its plan before using it. Existing instruction content is preserved.
+The setup command does not register the standalone `awsp` or `ghp` MCP servers;
+connect those separately only if you want their AWS-profile or GitHub-account
+tools without the full `ctx` workflow.
 
 Use the `ctx` MCP when the agent needs a complete configured environment. If
 it only needs AWS profiles or GitHub accounts, connect the standalone provider
@@ -279,19 +317,20 @@ command with `ghp` in place of `awsp`. AWS SSO login and GitHub account
 switching are optional server capabilities; their respective READMEs explain
 how to enable them.
 
-Register the read-only server with Codex:
+To register the read-only server manually with Codex:
 
 ```sh
 codex mcp add ctx -- ctx mcp
 ```
 
-Register it with Claude Code:
+To register it manually with Claude Code:
 
 ```sh
 claude mcp add --transport stdio --scope user ctx -- ctx mcp
 ```
 
-An agent can run a command through the CLI:
+An agent can run a command through the CLI after discovering and reviewing the
+matching context:
 
 ```sh
 ctx exec acme/platform/dev -- kubectl get pods
