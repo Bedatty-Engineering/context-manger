@@ -324,7 +324,9 @@ not disable the regular `ctx exec` CLI command for a person or shell. You can
 enable context management without exposing `context.exec`, or explicitly
 enable both MCP permissions.
 
-Add repository associations during `ctx setup` or in the context JSON. For
+Add repository associations during `ctx setup` or in the context JSON. In a Git
+checkout, guided setup pre-fills the current `origin` when the context has no
+repository association; press Enter to link it, or enter `none` to skip. For
 example, this context matches the HTTPS or SSH remote for the same repository:
 
 ```json

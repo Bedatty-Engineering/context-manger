@@ -137,7 +137,7 @@ func configureContext(initialName string) error {
 	reader := bufio.NewReader(os.Stdin)
 	fmt.Println()
 	setupHeading("Create a context", "A context groups the accounts and settings you want to activate together.")
-	setupStep(1, 6, "Identity", "Give this context a short, recognizable name.")
+	setupStep(1, 7, "Identity", "Give this context a short, recognizable name.")
 	name, err := promptValue(reader, "Name (required)", initialName)
 	if err != nil {
 		return err
@@ -163,8 +163,16 @@ func configureContext(initialName string) error {
 	if context.Description, err = promptValue(reader, "Description (optional)", context.Description); err != nil {
 		return err
 	}
-	setupStep(3, 7, "Repository", "Associate Git remotes so AI agents can find this context automatically. Leave blank to keep current associations, or enter none to remove them.")
-	repositories, err := promptValue(reader, "Repository remote(s), comma-separated (optional)", strings.Join(context.Repositories, ", "))
+	repositoryDefault := strings.Join(context.Repositories, ", ")
+	repositoryHelp := "Associate Git remotes so AI agents can find this context automatically. Leave blank to keep current associations, or enter none to remove them."
+	if len(context.Repositories) == 0 {
+		if remote, remoteErr := currentOriginRemote(); remoteErr == nil && remote != "" {
+			repositoryDefault = remote
+			repositoryHelp = "Found this repository's origin remote. Press Enter to associate it with this context, or enter none to skip."
+		}
+	}
+	setupStep(3, 7, "Repository", repositoryHelp)
+	repositories, err := promptValue(reader, "Repository remote(s), comma-separated (optional)", repositoryDefault)
 	if err != nil {
 		return err
 	}
